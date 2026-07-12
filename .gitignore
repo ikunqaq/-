@@ -1,0 +1,27 @@
+.pytest_cache/
+__pycache__/
+*.pyc
+
+# 运行时数据
+memory_db/
+knowledge_db/
+storage_policy.json
+
+# 用户项目（仅保留占位与空注册表）
+projects/*
+!projects/.gitkeep
+!projects/.registry.json
+
+# 测试/E2E 日志
+tests/.e2e_*
+tests/.longrun_*
+
+# 内置 JRE（体积过大，请本机安装 JDK 8+ 或使用 PATH 中的 java）
+jdk/
+
+# Cursor 技能包（第三方体积大，不纳入版本库；规则保留在 .cursor/rules/）
+.cursor/skills/
+
+# 本地临时与演示文件
+results_history.json
+*.pptx

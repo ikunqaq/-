@@ -1,0 +1,20 @@
+{
+  "name": "nexaflow-dev-platform",
+  "displayName": "NexaFlow 企业软件开发 AI 辅助平台",
+  "description": "面向企业软件开发的 AI 辅助平台：线性开发流程 + 五大智能体 + Claude Code 调度引擎",
+  "version": "2.0.0",
+  "publisher": "nexaflow",
+  "engines": { "vscode": "^1.98.0" },
+  "categories": ["Other"],
+  "activationEvents": [],
+  "main": "./src/extension.js",
+  "contributes": {
+    "commands": [
+      {
+        "command": "nexaflow-dev-platform.open",
+        "title": "NexaFlow: 打开工作台",
+        "icon": "$(terminal)"
+      }
+    ]
+  }
+}

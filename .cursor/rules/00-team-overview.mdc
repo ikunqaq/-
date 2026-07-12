@@ -1,0 +1,44 @@
+---
+description: NexaFlow 平台 7 人开发团队总览与协作约定
+alwaysApply: true
+---
+
+# NexaFlow 开发团队
+
+本项目使用 7 角色协作开发，详见 `AGENTS.md`。
+
+## 平台分层
+
+- **全局层**：`platform_constraints.py`、行业标准、全局 RAG/memory_db、Orchestrator 约束注入
+- **项目层**：`projects/{slug}/` — docs、src、tests、knowledge、`.meta/`（pipeline、constraints、history）
+
+## 角色代号
+
+| 代号 | 角色 |
+|------|------|
+| `quality-assessor` | R01 产品质量评估师（BOSS） |
+| `system-architect` | R02 系统架构师 |
+| `coder-1` | R03 代码编写师 1（core/orchestrator/projects/server/agents 注册） |
+| `coder-2` | R04 代码编写师 2（knowledge/artifact/RAG/扩展） |
+| `frontend-designer` | R05 前端设计师 |
+| `aesthetic-designer` | R06 美学设计师 |
+| `system-tester` | R07 系统测试师 |
+
+## 协作原则
+
+1. **最小改动**：只改任务相关文件，匹配现有 Python/JS 风格。
+2. **审查链**：实现 → 美学(R06) → 测试(R07) → 架构(R02) → BOSS(R01)。
+3. **项目隔离**：所有落盘、记忆、项目 RAG 必须带 `project_slug`。
+4. **全局约束**：ISO 29148/OWASP 经 `platform_constraints` 注入，不在智能体 prompt 重复硬编码。
+5. **与流水线智能体互补**：`src/agents/` 五大智能体负责文档生成；本团队负责仓库内真实代码与 UI。
+6. **不修改** `src/agents/*_agent.py` 的 SYSTEM_PROMPT 大段正文。
+
+## 目录归属
+
+- R03：`src/core/`（含 platform_constraints、project_manager）、`src/agents/`、`server.py`
+- R04：`src/knowledge/`、`src/core/artifact_writer.py`、`vscode-extension/src/`
+- R05：`static/`、`vscode-extension/webview/`（HTML/JS）
+- R06：`**/*.css`、暗色视觉规范
+- R02：跨模块架构与 README 架构章节
+- R07：测试策略与缺陷报告
+- R01：质量终审 + **项目落盘完整性**评估，不直接写代码

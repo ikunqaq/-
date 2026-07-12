@@ -1,0 +1,1258 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NexaFlow软件开发 AI 辅助平台 v2.1 — 项目文档</title>
+<style>
+  /* ═══════════════════════════════════════════════
+     DESIGN SYSTEM — 冰晶精密 · Crystalline Ice
+     ═══════════════════════════════════════════════ */
+  :root {
+    /* ── 主色调：冰蓝 ── */
+    --ice-0: #f2f6fa;
+    --ice-1: #e8eef5;
+    --ice-2: #dce4ee;
+    --ice-3: #cdd7e3;
+
+    /* ── 表面 / 卡片 ── */
+    --surface: #ffffff;
+    --surface-hover: #fafcfd;
+    --surface-glass: rgba(255,255,255,.72);
+
+    /* ── 文字 ── */
+    --text-primary: #0f1a2e;
+    --text-body: #2c3a52;
+    --text-secondary: #5a6c84;
+    --text-muted: #8a9ab5;
+
+    /* ── 强调色 ── */
+    --accent-navy: #1a365d;
+    --accent-teal: #0d7a74;
+    --accent-cyan: #1a8a9a;
+    --accent-amber: #b07020;
+    --accent-rose: #b23b4a;
+
+    /* ── 边框 ── */
+    --border-subtle: rgba(180,200,220,.35);
+    --border-card: rgba(190,210,230,.45);
+    --border-glow: rgba(30,130,160,.25);
+
+    /* ── 阴影 ── */
+    --shadow-xs: 0 1px 2px rgba(15,26,46,.04);
+    --shadow-sm: 0 2px 8px rgba(15,26,46,.06), 0 1px 2px rgba(15,26,46,.04);
+    --shadow-md: 0 4px 16px rgba(15,26,46,.08), 0 2px 4px rgba(15,26,46,.04);
+    --shadow-lg: 0 8px 32px rgba(15,26,46,.10), 0 3px 8px rgba(15,26,46,.05);
+    --shadow-glow: 0 0 0 1px rgba(30,130,160,.08), 0 4px 20px rgba(30,130,160,.12);
+
+    /* ── 字体 ── */
+    --font-display: 'Noto Serif SC', 'STIX Two Text', 'Source Han Serif SC', 'Songti SC', serif;
+    --font-body: 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', 'Hiragino Sans GB', sans-serif;
+    --font-mono: 'JetBrains Mono', 'Cascadia Code', 'SF Mono', 'Consolas', monospace;
+
+    /* ── 圆角 ── */
+    --radius-sm: 6px;
+    --radius-md: 10px;
+    --radius-lg: 16px;
+    --radius-xl: 20px;
+
+    /* ── 过渡 ── */
+    --ease-out: cubic-bezier(0.22, 0.61, 0.36, 1);
+    --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  /* ═══════════════════════════════════════════════
+     RESET & BASE
+     ═══════════════════════════════════════════════ */
+  *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+
+  body {
+    background:
+      linear-gradient(175deg, #edf3fa 0%, #e3ecf5 25%, #dbe5f1 50%, #e8f0f7 75%, #f0f5f9 100%);
+    background-attachment: fixed;
+    color: var(--text-body);
+    font-family: var(--font-body);
+    font-size: 15px;
+    line-height: 1.8;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    position: relative;
+    min-height: 100vh;
+  }
+
+  /* ── 背景纹理 ── */
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    pointer-events: none; z-index: 0;
+    background:
+      url("data:image/svg+xml,%3Csvg width='60' height='60' xmlns='http://www.w3.org/2000/svg'%3E%3Cdefs%3E%3Cpattern id='grid' width='60' height='60' patternUnits='userSpaceOnUse'%3E%3Cpath d='M 60 0 L 0 0 0 60' fill='none' stroke='rgba(120,160,200,0.07)' stroke-width='0.5'/%3E%3C/pattern%3E%3C/defs%3E%3Crect width='100%25' height='100%25' fill='url(%23grid)'/%3E%3C/svg%3E");
+    opacity: 0.8;
+  }
+
+  /* ── 浮动光斑 ── */
+  .bg-orb {
+    position: fixed; border-radius: 50%;
+    filter: blur(120px); pointer-events: none; z-index: 0;
+    opacity: 0.45;
+  }
+  .bg-orb--1 { width: 500px; height: 500px; background: radial-gradient(circle, rgba(140,200,230,.35), transparent); top: -120px; right: -100px; }
+  .bg-orb--2 { width: 400px; height: 400px; background: radial-gradient(circle, rgba(100,160,200,.25), transparent); bottom: 15%; left: -80px; }
+  .bg-orb--3 { width: 350px; height: 350px; background: radial-gradient(circle, rgba(60,130,170,.18), transparent); top: 55%; right: -60px; }
+
+  /* ═══════════════════════════════════════════════
+     TOP NAVIGATION BAR
+     ═══════════════════════════════════════════════ */
+  nav {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+    background: rgba(240,246,252,.78);
+    backdrop-filter: blur(20px) saturate(160%);
+    -webkit-backdrop-filter: blur(20px) saturate(160%);
+    border-bottom: 1px solid var(--border-subtle);
+    padding: 0 28px;
+    display: flex; align-items: center; gap: 22px;
+    height: 52px; overflow-x: auto;
+    box-shadow: 0 1px 2px rgba(15,26,46,.03), 0 0 0 1px rgba(255,255,255,.5) inset;
+  }
+
+  nav .logo {
+    font-size: 14px; color: var(--accent-navy);
+    white-space: nowrap; font-weight: 700;
+    letter-spacing: .3px;
+    font-family: var(--font-display);
+    display: flex; align-items: center; gap: 6px;
+  }
+  nav .logo .hex-icon {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 26px; height: 26px;
+    background: linear-gradient(135deg, var(--accent-teal), var(--accent-cyan));
+    color: #fff; border-radius: 6px;
+    font-size: 14px; font-family: var(--font-mono);
+    clip-path: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%);
+    line-height: 1;
+  }
+  nav .logo .ver-badge {
+    color: var(--text-muted); font-size: 10px; font-weight: 400;
+    font-family: var(--font-mono); letter-spacing: .5px;
+  }
+
+  nav a {
+    color: var(--text-secondary); text-decoration: none;
+    font-size: 12px; white-space: nowrap; font-weight: 500;
+    transition: color .25s var(--ease-out);
+    padding: 5px 0; position: relative;
+    letter-spacing: .2px;
+  }
+  nav a::after {
+    content: '';
+    position: absolute; bottom: 0; left: 0; right: 0;
+    height: 2px; background: var(--accent-teal);
+    border-radius: 1px;
+    transform: scaleX(0);
+    transition: transform .3s var(--ease-spring);
+  }
+  nav a:hover { color: var(--accent-teal); }
+  nav a:hover::after { transform: scaleX(1); }
+
+  /* ═══════════════════════════════════════════════
+     MAIN CONTAINER
+     ═══════════════════════════════════════════════ */
+  .container {
+    max-width: 960px; margin: 0 auto;
+    padding: 100px 28px 80px;
+    position: relative; z-index: 1;
+  }
+
+  /* ═══════════════════════════════════════════════
+     HERO SECTION
+     ═══════════════════════════════════════════════ */
+  .hero {
+    text-align: center;
+    padding: 60px 0 56px;
+    margin-bottom: 52px;
+    position: relative;
+  }
+
+  .hero::after {
+    content: '';
+    position: absolute; bottom: 0; left: 50%; transform: translateX(-50%);
+    width: 80px; height: 3px;
+    background: linear-gradient(90deg, transparent, var(--accent-teal), transparent);
+    border-radius: 2px;
+  }
+
+  .hero .hex-emblem {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 80px; height: 90px;
+    background: linear-gradient(135deg, var(--accent-navy) 0%, #1a4a6a 50%, var(--accent-teal) 100%);
+    clip-path: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%);
+    margin-bottom: 20px;
+    font-size: 32px; color: rgba(255,255,255,.9);
+    font-family: var(--font-mono);
+    box-shadow: 0 8px 32px rgba(13,122,116,.18), 0 2px 6px rgba(15,26,46,.06);
+    animation: emblem-float 4s ease-in-out infinite;
+  }
+  @keyframes emblem-float {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-6px); }
+  }
+
+  .hero h1 {
+    font-size: 32px; font-weight: 700; font-family: var(--font-display);
+    color: var(--text-primary);
+    letter-spacing: 2px;
+    margin-bottom: 12px;
+    line-height: 1.3;
+  }
+
+  .hero .ver-chip {
+    display: inline-block;
+    background: var(--surface-glass);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    border: 1px solid var(--border-card);
+    color: var(--accent-teal);
+    font-family: var(--font-mono); font-size: 11px;
+    padding: 3px 14px; border-radius: 20px;
+    letter-spacing: 1.5px; font-weight: 600;
+    box-shadow: var(--shadow-xs);
+  }
+
+  .hero .subtitle {
+    color: var(--text-muted); font-size: 14px;
+    margin-top: 16px; letter-spacing: .5px;
+    font-weight: 400;
+  }
+
+  /* ═══════════════════════════════════════════════
+     SECTION HEADINGS
+     ═══════════════════════════════════════════════ */
+  h2 {
+    font-family: var(--font-display);
+    font-size: 22px; color: var(--text-primary);
+    letter-spacing: 1px; font-weight: 700;
+    padding-bottom: 14px;
+    margin: 56px 0 28px;
+    position: relative;
+    border-bottom: 2px solid var(--border-subtle);
+  }
+  h2::before {
+    content: '';
+    display: inline-block;
+    width: 10px; height: 10px;
+    background: var(--accent-teal);
+    border-radius: 2px;
+    margin-right: 12px;
+    transform: rotate(45deg);
+    box-shadow: 0 0 0 2px rgba(13,122,116,.15);
+    vertical-align: middle; position: relative; top: -1px;
+  }
+  h2::after {
+    content: '';
+    position: absolute; bottom: -2px; left: 0;
+    width: 48px; height: 2px;
+    background: var(--accent-teal);
+    border-radius: 1px;
+  }
+
+  h3 {
+    font-family: var(--font-display);
+    font-size: 17px; color: var(--accent-navy);
+    margin: 32px 0 14px;
+    font-weight: 600;
+    letter-spacing: .5px;
+  }
+
+  /* ═══════════════════════════════════════════════
+     TEXT ELEMENTS
+     ═══════════════════════════════════════════════ */
+  p { margin-bottom: 16px; color: var(--text-body); }
+  strong { color: var(--text-primary); font-weight: 600; }
+  ul, ol { margin: 10px 0 20px 26px; color: var(--text-body); }
+  li { margin-bottom: 7px; }
+  a { color: var(--accent-cyan); text-decoration: none; font-weight: 500; transition: color .2s; }
+  a:hover { color: var(--accent-teal); text-decoration: underline; }
+
+  /* ═══════════════════════════════════════════════
+     CODE BLOCKS
+     ═══════════════════════════════════════════════ */
+  pre {
+    background: var(--surface);
+    border: 1px solid var(--border-card);
+    border-radius: var(--radius-md);
+    padding: 18px 22px;
+    overflow-x: auto;
+    margin: 18px 0;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    line-height: 1.7;
+    color: var(--text-body);
+    box-shadow: var(--shadow-sm);
+    position: relative;
+  }
+  pre::before {
+    content: '';
+    position: absolute; top: 0; left: 0; right: 0;
+    height: 1px;
+    background: linear-gradient(90deg, rgba(30,130,160,.2), transparent 80%);
+    border-radius: var(--radius-md) var(--radius-md) 0 0;
+  }
+  pre code { background: none; padding: 0; color: var(--text-body); }
+  code {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    background: rgba(200,215,230,.35);
+    padding: 2px 7px; border-radius: 4px;
+    color: var(--accent-rose);
+  }
+  pre code { color: var(--text-body); }
+
+  /* ── ASCII 架构图 ── */
+  pre.ascii {
+    color: var(--accent-navy);
+    font-size: 10px; line-height: 1.35;
+    background: linear-gradient(135deg, #f5f8fb, #eef4f8);
+    border-color: rgba(140,190,210,.4);
+    letter-spacing: .2px;
+  }
+  pre.ascii::before {
+    background: linear-gradient(90deg, rgba(26,54,93,.15), transparent 80%);
+  }
+
+  /* ── 语言标记边框 ── */
+  pre.lang-json { border-left: 3px solid var(--accent-amber); }
+  pre.lang-bash { border-left: 3px solid var(--accent-teal); }
+  pre.lang-python { border-left: 3px solid var(--accent-cyan); }
+
+  /* ═══════════════════════════════════════════════
+     ARCHITECTURE DIAGRAM — 四层架构图
+     ═══════════════════════════════════════════════ */
+  .arch-diagram {
+    display: flex; flex-direction: column; align-items: center;
+    gap: 0; margin: 20px 0 28px;
+  }
+
+  /* ── 每一层 ── */
+  .arch-tier {
+    width: 100%; max-width: 720px;
+    background: var(--surface);
+    border: 1px solid var(--border-card);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-sm);
+    overflow: hidden;
+    transition: box-shadow .35s var(--ease-out), border-color .35s var(--ease-out);
+    position: relative;
+  }
+  .arch-tier:hover {
+    border-color: var(--border-glow);
+    box-shadow: var(--shadow-lg);
+  }
+
+  /* ── 层头部 ── */
+  .arch-tier__header {
+    display: flex; align-items: center; gap: 14px;
+    padding: 16px 22px;
+    background: linear-gradient(135deg, #f6f8fb, #eef2f7);
+    border-bottom: 1px solid var(--border-subtle);
+  }
+  .arch-tier__icon {
+    font-size: 22px; flex-shrink: 0;
+    width: 40px; height: 40px;
+    display: flex; align-items: center; justify-content: center;
+    background: var(--surface);
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border-card);
+    box-shadow: var(--shadow-xs);
+  }
+  .arch-tier__info { display: flex; flex-direction: column; gap: 2px; }
+  .arch-tier__name {
+    font-family: var(--font-display);
+    font-size: 15px; font-weight: 700; color: var(--text-primary);
+    letter-spacing: .5px;
+  }
+  .arch-tier__meta {
+    font-family: var(--font-mono);
+    font-size: 10.5px; color: var(--text-muted);
+    letter-spacing: .3px;
+  }
+
+  /* ── 层内模块网格 ── */
+  .arch-tier__modules {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1px;
+    background: var(--border-subtle);
+    padding: 0;
+  }
+  .arch-tier__modules.modules-4 {
+    grid-template-columns: repeat(4, 1fr);
+  }
+
+  .arch-module {
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 4px; padding: 16px 12px;
+    background: var(--surface);
+    text-align: center;
+    transition: background .25s var(--ease-out);
+  }
+  .arch-module:hover { background: var(--ice-1); }
+  .arch-module__icon { font-size: 18px; }
+  .arch-module__label {
+    font-size: 12.5px; font-weight: 600; color: var(--text-primary);
+    letter-spacing: .2px;
+  }
+  .arch-module__hint {
+    font-family: var(--font-mono);
+    font-size: 10px; color: var(--text-muted);
+    letter-spacing: .2px;
+  }
+
+  /* ── 层体（用于 Claude CLI 层） ── */
+  .arch-tier__body {
+    padding: 16px 22px;
+    display: flex; flex-direction: column; gap: 6px;
+  }
+  .arch-tier__body code {
+    font-family: var(--font-mono);
+    font-size: 12px; color: var(--accent-teal);
+    background: rgba(200,220,235,.35);
+    padding: 4px 10px; border-radius: 4px;
+    display: inline-block; width: fit-content;
+  }
+  .arch-tier__body p {
+    font-size: 12.5px; color: var(--text-secondary);
+    margin: 0;
+  }
+
+  /* ── 层间连接器 ── */
+  .arch-connector {
+    display: flex; flex-direction: column; align-items: center;
+    padding: 4px 0; gap: 2px;
+    position: relative;
+  }
+  .arch-connector__line {
+    width: 2px; height: 20px;
+    background: linear-gradient(to bottom, var(--border-card), var(--accent-teal), var(--border-card));
+    border-radius: 1px;
+  }
+  .arch-connector__label {
+    font-family: var(--font-mono);
+    font-size: 10.5px; font-weight: 600;
+    color: var(--accent-teal);
+    letter-spacing: .5px;
+    background: var(--surface);
+    padding: 2px 10px; border-radius: 10px;
+    border: 1px solid var(--border-subtle);
+    box-shadow: var(--shadow-xs);
+  }
+  .arch-connector__addr {
+    font-family: var(--font-mono);
+    font-size: 10px; color: var(--text-muted);
+    letter-spacing: .2px;
+  }
+  .arch-connector__arrow {
+    font-size: 12px; color: var(--accent-teal);
+  }
+
+  /* ── 各层颜色变体 ── */
+  .tier-frontend .arch-tier__header {
+    background: linear-gradient(135deg, #f2f7fc, #e6eff7);
+  }
+  .tier-frontend .arch-tier__icon {
+    background: linear-gradient(135deg, #e8f0f8, #dce8f2);
+  }
+  .tier-frontend {
+    border-top: 3px solid #3b82c4;
+  }
+
+  .tier-backend .arch-tier__header {
+    background: linear-gradient(135deg, #f4f8f7, #eaf2ee);
+  }
+  .tier-backend .arch-tier__icon {
+    background: linear-gradient(135deg, #e6f0ea, #dae8e0);
+  }
+  .tier-backend {
+    border-top: 3px solid #1a7f5c;
+  }
+
+  .tier-orchestrator .arch-tier__header {
+    background: linear-gradient(135deg, #f7f5fa, #efeaf4);
+  }
+  .tier-orchestrator .arch-tier__icon {
+    background: linear-gradient(135deg, #ede4f4, #e2d8ec);
+  }
+  .tier-orchestrator {
+    border-top: 3px solid #6b3fa0;
+  }
+
+  .tier-claude .arch-tier__header {
+    background: linear-gradient(135deg, #faf7f4, #f5ede3);
+  }
+  .tier-claude .arch-tier__icon {
+    background: linear-gradient(135deg, #f2e8d8, #eadcc6);
+  }
+  .tier-claude {
+    border-top: 3px solid #b87a14;
+  }
+
+  /* ═══════════════════════════════════════════════
+     TABLES
+     ═══════════════════════════════════════════════ */
+  table {
+    width: 100%; border-collapse: collapse;
+    margin: 18px 0 28px;
+    font-size: 13px;
+    background: var(--surface);
+    border-radius: var(--radius-md);
+    overflow: hidden;
+    box-shadow: var(--shadow-sm);
+    border: 1px solid var(--border-card);
+  }
+  thead { background: linear-gradient(135deg, #f0f4f9, #e6edf5); }
+  th {
+    text-align: left; padding: 12px 16px;
+    font-weight: 600; font-size: 11px; font-family: var(--font-body);
+    color: var(--accent-navy); text-transform: uppercase;
+    letter-spacing: .8px;
+    border-bottom: 2px solid var(--border-card);
+  }
+  td {
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--border-subtle);
+    color: var(--text-body); vertical-align: top;
+  }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: rgba(230,240,250,.4); }
+  td:first-child, th:first-child {
+    font-family: var(--font-mono); font-size: 11px;
+    color: var(--accent-amber); font-weight: 500;
+  }
+
+  /* ═══════════════════════════════════════════════
+     DIVIDER
+     ═══════════════════════════════════════════════ */
+  hr {
+    border: none;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--border-subtle), transparent);
+    margin: 38px 0;
+  }
+
+  /* ═══════════════════════════════════════════════
+     FLOW / PIPELINE STEPS
+     ═══════════════════════════════════════════════ */
+  .flow {
+    display: flex; align-items: center; justify-content: center;
+    gap: 10px; flex-wrap: wrap;
+    padding: 22px 20px; margin: 14px 0;
+    background: var(--surface);
+    border-radius: var(--radius-lg);
+    border: 1px solid var(--border-card);
+    box-shadow: var(--shadow-sm);
+  }
+  .flow .step {
+    background: linear-gradient(135deg, #f7fafc, #eef4f8);
+    border: 1px solid var(--border-card);
+    border-radius: var(--radius-md);
+    padding: 10px 20px;
+    font-size: 13px; color: var(--text-primary);
+    font-weight: 500; white-space: nowrap;
+    box-shadow: var(--shadow-xs);
+    letter-spacing: .3px;
+    transition: all .25s var(--ease-out);
+  }
+  .flow .step:hover {
+    border-color: var(--accent-teal);
+    box-shadow: var(--shadow-glow);
+    transform: translateY(-1px);
+  }
+  .flow .arrow {
+    color: var(--accent-teal);
+    font-size: 18px; font-weight: 700;
+    font-family: var(--font-mono);
+  }
+
+  /* ═══════════════════════════════════════════════
+     CARD GRID
+     ═══════════════════════════════════════════════ */
+  .card-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(288px, 1fr));
+    gap: 18px;
+    margin: 18px 0 28px;
+  }
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border-card);
+    border-radius: var(--radius-lg);
+    padding: 24px;
+    transition: all .35s var(--ease-out);
+    box-shadow: var(--shadow-sm);
+    position: relative; overflow: hidden;
+  }
+  .card::before {
+    content: '';
+    position: absolute; top: 0; left: 0; width: 100%; height: 3px;
+    background: linear-gradient(90deg, var(--accent-navy), var(--accent-teal));
+    transform: scaleX(0); transform-origin: left;
+    transition: transform .4s var(--ease-out);
+    border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+  }
+  .card:hover { border-color: var(--border-glow); box-shadow: var(--shadow-lg); transform: translateY(-2px); }
+  .card:hover::before { transform: scaleX(1); }
+
+  .card h4 {
+    font-family: var(--font-display);
+    font-size: 16px; color: var(--accent-navy);
+    margin-bottom: 10px; font-weight: 600;
+    letter-spacing: .5px;
+  }
+  .card .num {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 28px; height: 28px;
+    background: linear-gradient(135deg, var(--accent-navy), var(--accent-teal));
+    color: #fff;
+    font-family: var(--font-mono); font-size: 11px;
+    border-radius: 7px; margin-right: 10px;
+    font-weight: 700; letter-spacing: .5px;
+    flex-shrink: 0;
+  }
+  .card .desc { font-size: 13px; color: var(--text-body); line-height: 1.75; }
+
+  /* ═══════════════════════════════════════════════
+     FOOTER
+     ═══════════════════════════════════════════════ */
+  footer {
+    text-align: center; padding: 36px 24px;
+    color: var(--text-muted); font-size: 12px;
+    background: var(--surface-glass);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border-top: 1px solid var(--border-subtle);
+    margin-top: 60px;
+    letter-spacing: .3px;
+    position: relative; z-index: 1;
+  }
+
+  /* ═══════════════════════════════════════════════
+     SCROLL ANIMATIONS
+     ═══════════════════════════════════════════════ */
+  @keyframes fadeInUp {
+    from { opacity: 0; transform: translateY(24px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes fadeInScale {
+    from { opacity: 0; transform: scale(.94); }
+    to   { opacity: 1; transform: scale(1); }
+  }
+
+  .reveal {
+    opacity: 0;
+    animation: fadeInUp .7s var(--ease-out) forwards;
+  }
+  .reveal-scale {
+    opacity: 0;
+    animation: fadeInScale .6s var(--ease-out) forwards;
+  }
+  .reveal-d1  { animation-delay: .05s; }
+  .reveal-d2  { animation-delay: .1s; }
+  .reveal-d3  { animation-delay: .15s; }
+  .reveal-d4  { animation-delay: .2s; }
+  .reveal-d5  { animation-delay: .25s; }
+  .reveal-d6  { animation-delay: .3s; }
+  .reveal-d7  { animation-delay: .35s; }
+  .reveal-d8  { animation-delay: .4s; }
+
+  /* ═══════════════════════════════════════════════
+     RESPONSIVE
+     ═══════════════════════════════════════════════ */
+  @media (max-width: 768px) {
+    .container { padding: 80px 16px 48px; }
+    h2 { font-size: 18px; }
+    table { font-size: 11px; }
+    th, td { padding: 8px 10px; }
+    .hero h1 { font-size: 22px; letter-spacing: 1px; }
+    .hero .hex-emblem { width: 64px; height: 72px; font-size: 26px; }
+    .flow { flex-direction: column; gap: 6px; }
+    .flow .arrow { transform: rotate(90deg); }
+    .card-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<!-- 背景光斑 -->
+<div class="bg-orb bg-orb--1"></div>
+<div class="bg-orb bg-orb--2"></div>
+<div class="bg-orb bg-orb--3"></div>
+
+<!-- ═══════════════════════════════════════════════
+     NAVIGATION
+     ═══════════════════════════════════════════════ -->
+<nav>
+  <span class="logo">
+    <span class="hex-icon">⬡</span>
+    NexaFlow 企业开发AI平台
+    <span class="ver-badge">v2.1</span>
+  </span>
+  <a href="#overview">系统概述</a>
+  <a href="#architecture">系统架构</a>
+  <a href="#structure">目录结构</a>
+  <a href="#agents">智能体</a>
+  <a href="#memory">向量记忆</a>
+  <a href="#knowledge">知识系统</a>
+  <a href="#sysml">SysML</a>
+  <a href="#startup">启动使用</a>
+  <a href="#api">API</a>
+  <a href="#tech">技术栈</a>
+  <a href="#history">版本</a>
+</nav>
+
+<!-- ═══════════════════════════════════════════════
+     MAIN CONTENT
+     ═══════════════════════════════════════════════ -->
+<div class="container">
+
+<!-- ── 头部 ── -->
+<div class="hero reveal-scale">
+  <div class="hex-emblem">⬡</div>
+  <h1>NexaFlow软件开发 AI 辅助平台</h1>
+  <span class="ver-chip">V 2 . 1</span>
+  <p class="subtitle">基于 Claude Code · 五大智能体协同 · 全流程 AI 辅助开发</p>
+</div>
+
+<!-- ═══════════════════════════════════════════ -->
+<!-- 一、系统概述 -->
+<!-- ═══════════════════════════════════════════ -->
+<h2 id="overview">一、系统概述</h2>
+
+<div class="reveal reveal-d1">
+<p>企业软件开发 AI 辅助平台是一套面向企业级应用的智能化软件工程工具，基于 <strong>Claude Code</strong> 大模型底座，通过五个功能智能体的协同编排，实现从需求分析到部署交付的全流程 AI 辅助开发。</p>
+</div>
+
+<h3>核心能力</h3>
+
+<div class="flow reveal reveal-d2">
+  <div class="step">用户输入</div><span class="arrow">→</span>
+  <div class="step">智能体协同</div><span class="arrow">→</span>
+  <div class="step">大模型支撑</div><span class="arrow">→</span>
+  <div class="step">领域知识注入</div><span class="arrow">→</span>
+  <div class="step">反馈优化</div>
+</div>
+
+<div class="reveal reveal-d2">
+<ul>
+  <li><strong>线性开发流水线</strong>：需求分析 → 系统设计 → 代码开发 → 系统测试 → 部署交付</li>
+  <li><strong>五大智能体</strong>：每个智能体拥有独立的专业提示词和输出规范</li>
+  <li><strong>智能体间通信</strong>：基于 ChromaDB 向量记忆库，语义检索最相关历史上下文</li>
+  <li><strong>领域知识注入</strong>：内置 ISO 29148/5369 行业标准，支持文档上传和 RAG 语义检索</li>
+  <li><strong>向量记忆存储</strong>：对话历史存入 ChromaDB，支持语义搜索和智能上下文召回</li>
+</ul>
+</div>
+
+<hr>
+
+<!-- ═══════════════════════════════════════════ -->
+<!-- 二、系统架构 -->
+<!-- ═══════════════════════════════════════════ -->
+<h2 id="architecture">二、系统架构</h2>
+
+<!-- 四层架构图 -->
+<div class="arch-diagram reveal reveal-d1">
+  <!-- 第 1 层：前端 -->
+  <div class="arch-tier tier-frontend">
+    <div class="arch-tier__header">
+      <span class="arch-tier__icon">🖥</span>
+      <div class="arch-tier__info">
+        <span class="arch-tier__name">前端 Web UI</span>
+        <span class="arch-tier__meta">VS Code WebView</span>
+      </div>
+    </div>
+    <div class="arch-tier__modules">
+      <div class="arch-module">
+        <span class="arch-module__icon">⚙</span>
+        <span class="arch-module__label">开发流水线</span>
+      </div>
+      <div class="arch-module">
+        <span class="arch-module__icon">📝</span>
+        <span class="arch-module__label">主工作区</span>
+        <span class="arch-module__hint">输入 / 输出 / 对话 / 日志</span>
+      </div>
+      <div class="arch-module">
+        <span class="arch-module__icon">📊</span>
+        <span class="arch-module__label">状态面板</span>
+        <span class="arch-module__hint">进度 / 状态指示</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- 连接线 -->
+  <div class="arch-connector">
+    <div class="arch-connector__line"></div>
+    <div class="arch-connector__label">WebSocket</div>
+    <div class="arch-connector__addr">ws://127.0.0.1:8080/ws</div>
+    <div class="arch-connector__arrow">▼</div>
+  </div>
+
+  <!-- 第 2 层：后端 -->
+  <div class="arch-tier tier-backend">
+    <div class="arch-tier__header">
+      <span class="arch-tier__icon">⚡</span>
+      <div class="arch-tier__info">
+        <span class="arch-tier__name">FastAPI 后端服务</span>
+        <span class="arch-tier__meta">server.py</span>
+      </div>
+    </div>
+    <div class="arch-tier__modules">
+      <div class="arch-module">
+        <span class="arch-module__icon">🔌</span>
+        <span class="arch-module__label">WebSocket 管理</span>
+        <span class="arch-module__hint">实时双向通信</span>
+      </div>
+      <div class="arch-module">
+        <span class="arch-module__icon">🌐</span>
+        <span class="arch-module__label">REST API</span>
+        <span class="arch-module__hint">文档上传 / 管理</span>
+      </div>
+      <div class="arch-module">
+        <span class="arch-module__icon">🔍</span>
+        <span class="arch-module__label">RAG 知识库 API</span>
+        <span class="arch-module__hint">语义搜索 / 索引</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- 连接线 -->
+  <div class="arch-connector">
+    <div class="arch-connector__line"></div>
+    <div class="arch-connector__arrow">▼</div>
+  </div>
+
+  <!-- 第 3 层：编排引擎 -->
+  <div class="arch-tier tier-orchestrator">
+    <div class="arch-tier__header">
+      <span class="arch-tier__icon">🧠</span>
+      <div class="arch-tier__info">
+        <span class="arch-tier__name">智能体编排引擎</span>
+        <span class="arch-tier__meta">src/core/orchestrator.py</span>
+      </div>
+    </div>
+    <div class="arch-tier__modules modules-4">
+      <div class="arch-module">
+        <span class="arch-module__icon">📋</span>
+        <span class="arch-module__label">智能体注册</span>
+        <span class="arch-module__hint">register</span>
+      </div>
+      <div class="arch-module">
+        <span class="arch-module__icon">🔀</span>
+        <span class="arch-module__label">流水线调度</span>
+        <span class="arch-module__hint">pipeline</span>
+      </div>
+      <div class="arch-module">
+        <span class="arch-module__icon">📜</span>
+        <span class="arch-module__label">历史记录</span>
+        <span class="arch-module__hint">history</span>
+      </div>
+      <div class="arch-module">
+        <span class="arch-module__icon">📚</span>
+        <span class="arch-module__label">知识注入</span>
+        <span class="arch-module__hint">knowledge</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- 连接线 -->
+  <div class="arch-connector">
+    <div class="arch-connector__line"></div>
+    <div class="arch-connector__arrow">▼</div>
+  </div>
+
+  <!-- 第 4 层：Claude CLI -->
+  <div class="arch-tier tier-claude">
+    <div class="arch-tier__header">
+      <span class="arch-tier__icon">✦</span>
+      <div class="arch-tier__info">
+        <span class="arch-tier__name">Claude Code CLI</span>
+        <span class="arch-tier__meta">src/core/claude_client.py</span>
+      </div>
+    </div>
+    <div class="arch-tier__body">
+      <code>claude --system-prompt "核心行为约束" -p &lt;stdin&gt;</code>
+      <p>系统指令与用户任务分离，长文本通过 stdin 避免命令行截断</p>
+    </div>
+  </div>
+</div>
+
+<hr>
+
+<!-- ═══════════════════════════════════════════ -->
+<!-- 三、目录结构 -->
+<!-- ═══════════════════════════════════════════ -->
+<h2 id="structure">三、目录结构</h2>
+
+<div class="reveal reveal-d1">
+<pre>
+软件工厂/
+├── server.py                     # FastAPI 服务入口
+├── requirements.txt              # Python 依赖
+├── knowledge_docs/               # 上传的文档存储
+├── knowledge_db/                 # RAG 知识库 ChromaDB
+├── memory_db/                    # 对话记忆 ChromaDB（向量检索历史）
+│
+├── src/
+│   ├── core/                     # 核心引擎
+│   │   ├── agent_base.py         # 智能体基类
+│   │   ├── claude_client.py      # Claude Code CLI 封装
+│   │   └── orchestrator.py       # 智能体编排调度引擎
+│   │
+│   ├── agents/                   # 五大功能智能体
+│   │   ├── requirements_agent.py # 需求分析 (ISO 29148)
+│   │   ├── design_agent.py       # 系统设计
+│   │   ├── coding_agent.py       # 代码开发 (OWASP Top 10)
+│   │   ├── testing_agent.py      # 系统测试
+│   │   └── integration_agent.py  # 集成部署
+│   │
+│   └── knowledge/                # 领域知识与向量记忆
+│       ├── __init__.py           # 模块导出
+│       ├── enterprise_standards.py # 预置行业标准知识
+│       ├── rag_store.py          # RAG 知识库 ChromaDB 向量存储
+│       └── conversation_memory.py # 对话记忆引擎（ChromaDB 语义检索）
+│
+├── static/                       # 前端 Web UI
+│   ├── index.html                # 主页面
+│   ├── style.css                 # 企业 HUD 风格样式
+│   └── app.js                    # 前端逻辑
+│
+└── vscode-extension/             # VS Code 扩展
+    ├── package.json
+    ├── src/extension.js
+    └── webview/                  # WebView 界面</pre>
+</div>
+
+<hr>
+
+<!-- ═══════════════════════════════════════════ -->
+<!-- 四、五大智能体 -->
+<!-- ═══════════════════════════════════════════ -->
+<h2 id="agents">四、五大智能体详解</h2>
+
+<div class="card-grid">
+  <div class="card reveal reveal-d1">
+    <h4><span class="num">01</span>需求分析</h4>
+    <p class="desc">
+      <strong>角色</strong>：资深NexaFlow 企业软件需求分析专家<br>
+      <strong>规范</strong>：ISO 29148《软件需求工程标准》<br>
+      <strong>输出</strong>：项目概述、FR/NFR、接口需求、风险矩阵<br>
+      <strong>特点</strong>：每个 FR 含验收标准，NFR 含可量化指标
+    </p>
+  </div>
+  <div class="card reveal reveal-d2">
+    <h4><span class="num">02</span>系统设计</h4>
+    <p class="desc">
+      <strong>角色</strong>：资深NexaFlow 企业软件系统架构师<br>
+      <strong>规范</strong>：TOGAF 企业架构框架<br>
+      <strong>输出</strong>：分层设计、模块设计、数据/通信/安全架构<br>
+      <strong>特点</strong>：含 PlantUML 架构图、ADR 设计决策记录
+    </p>
+  </div>
+  <div class="card reveal reveal-d3">
+    <h4><span class="num">03</span>代码开发</h4>
+    <p class="desc">
+      <strong>角色</strong>：资深NexaFlow 企业软件高级工程师<br>
+      <strong>规范</strong>：OWASP Top 10《企业软件安全编码规范》<br>
+      <strong>输出</strong>：完整代码实现、安全措施检查清单<br>
+      <strong>特点</strong>：逐条对照 OWASP Top 10 安全项
+    </p>
+  </div>
+  <div class="card reveal reveal-d4">
+    <h4><span class="num">04</span>系统测试</h4>
+    <p class="desc">
+      <strong>角色</strong>：NexaFlow 企业软件测试工程师<br>
+      <strong>输出</strong>：测试策略、测试用例、安全测试要点、验收标准
+    </p>
+  </div>
+  <div class="card reveal reveal-d5">
+    <h4><span class="num">05</span>集成部署</h4>
+    <p class="desc">
+      <strong>角色</strong>：NexaFlow 企业软件集成验证与部署工程师<br>
+      <strong>输出</strong>：集成计划、接口验证清单、部署方案、交付检查清单
+    </p>
+  </div>
+</div>
+
+<hr>
+
+<!-- ═══════════════════════════════════════════ -->
+<!-- 五、向量记忆 -->
+<!-- ═══════════════════════════════════════════ -->
+<h2 id="memory">五、智能体间通信与向量记忆</h2>
+
+<h3>5.1 ChromaDB 对话记忆</h3>
+
+<div class="reveal reveal-d1">
+<p>所有智能体执行结果自动存入 ChromaDB 向量记忆库（<code>memory_db/</code>），替代传统的 JSON 文件存储：</p>
+</div>
+
+<div class="flow reveal reveal-d2">
+  <div class="step">用户输入</div><span class="arrow">→</span>
+  <div class="step">语义检索历史</div><span class="arrow">→</span>
+  <div class="step">注入最相关上下文</div><span class="arrow">→</span>
+  <div class="step">Agent 执行</div><span class="arrow">→</span>
+  <div class="step">结果存入向量库</div>
+</div>
+
+<div class="reveal reveal-d2">
+<ul>
+  <li><strong>存储</strong>：ChromaDB <code>conversation_history</code> collection</li>
+  <li><strong>检索</strong>：基于 TF-IDF 向量嵌入的语义相似度搜索</li>
+  <li><strong>上下文注入</strong>：每个 Agent 执行前自动检索 top-3 最相关历史记录</li>
+  <li><strong>兜底</strong>：ChromaDB 不可用时自动降级为 JSON 文件存储</li>
+</ul>
+</div>
+
+<h3>5.2 流水线上下文传递</h3>
+
+<div class="reveal reveal-d1">
+<p>「执行全流程」模式下，前序阶段的输出作为后续阶段的输入：</p>
+</div>
+
+<div class="flow reveal reveal-d2">
+  <div class="step">需求分析</div><span class="arrow">→</span>
+  <div class="step">系统设计</div><span class="arrow">→</span>
+  <div class="step">代码开发</div><span class="arrow">→</span>
+  <div class="step">系统测试</div><span class="arrow">→</span>
+  <div class="step">集成部署</div>
+</div>
+
+<hr>
+
+<!-- ═══════════════════════════════════════════ -->
+<!-- 六、知识系统 -->
+<!-- ═══════════════════════════════════════════ -->
+<h2 id="knowledge">六、领域知识系统</h2>
+
+<h3>6.1 预置知识</h3>
+<div class="reveal reveal-d1">
+<p>系统启动时自动注入以下行业标准知识：</p>
+<ul>
+  <li><strong>ISO 29148</strong>：企业软件开发文档通用要求（核心文档类型、质量属性）</li>
+  <li><strong>OWASP Top 10</strong>：企业软件安全编码规范（输入验证、内存安全、密码安全、错误处理、日志审计）</li>
+  <li><strong>企业架构模式</strong>：TOGAF 分层架构、实时嵌入式系统、冗余设计、安全通信</li>
+</ul>
+</div>
+
+<h3>6.2 知识注入</h3>
+<div class="reveal reveal-d1">
+<p>在「领域知识」Tab 中可以手动注入知识，格式为 <code>标识 + 内容</code>。注入的知识会自动附加到智能体的系统提示词中。</p>
+</div>
+
+<h3>6.3 文档上传</h3>
+<div class="reveal reveal-d1">
+<p>支持上传 .txt / .md / .json / .pdf / .py 等格式文件，上传后自动：</p>
+<ol>
+  <li>保存到 <code>knowledge_docs/</code> 目录</li>
+  <li>文本分块索引到 RAG 向量数据库</li>
+  <li>注入为智能体可用知识</li>
+</ol>
+</div>
+
+<h3>6.4 RAG 语义搜索</h3>
+<div class="reveal reveal-d1">
+<ul>
+  <li>基于 ChromaDB 向量存储</li>
+  <li>中文 2-gram 分词 + TF-IDF 嵌入</li>
+  <li>支持关键词搜索和语义相似度排序</li>
+  <li>搜索结果可一键注入为智能体知识</li>
+</ul>
+</div>
+
+<hr>
+
+<!-- ═══════════════════════════════════════════ -->
+<!-- 七、SysML -->
+<!-- ═══════════════════════════════════════════ -->
+<h2 id="sysml">七、架构图可视化</h2>
+
+<div class="reveal reveal-d1">
+<p>系统设计智能体输出的 <strong>PlantUML 架构图</strong>直接在输出结果中渲染为 SVG 图片，无需额外操作。历史记录中同样保留渲染后的架构图。</p>
+</div>
+
+<h3>7.1 使用方式</h3>
+
+<div class="reveal reveal-d1">
+<ol>
+  <li>执行<strong>系统设计</strong>智能体，Claude 自动输出 PlantUML 架构图（```plantuml 代码块）</li>
+  <li>架构图在输出结果中<strong>自动渲染</strong>为可缩放 SVG 图片</li>
+  <li>历史记录 Tab 中同样保留渲染后的架构图，随时回溯</li>
+  <li>支持缩放查看（浏览器右键 → 在新标签页中打开图片）</li>
+</ol>
+</div>
+
+<h3>7.2 支持的图类型</h3>
+
+<div class="reveal reveal-d1">
+<table>
+  <thead><tr><th>图类型</th><th>PlantUML 语法</th><th>用途</th></tr></thead>
+  <tbody>
+    <tr><td>组件图</td><td><code>[A] --&gt; [B]</code></td><td>系统结构分解与依赖关系</td></tr>
+    <tr><td>分层图</td><td><code>package "层名" { }</code></td><td>分层架构可视化</td></tr>
+    <tr><td>ER 图</td><td><code>entity "表名" { }</code></td><td>数据模型与关系</td></tr>
+    <tr><td>时序图</td><td><code>A -&gt; B: 消息</code></td><td>模块间交互序列</td></tr>
+    <tr><td>活动图</td><td><code>start : 步骤; if () then</code></td><td>业务流程与控制流</td></tr>
+    <tr><td>状态图</td><td><code>state "状态" { }</code></td><td>系统状态及转换</td></tr>
+    <tr><td>部署图</td><td><code>node "服务器" { }</code></td><td>部署拓扑结构</td></tr>
+  </tbody>
+</table>
+</div>
+
+<hr>
+
+<!-- ═══════════════════════════════════════════ -->
+<!-- 八、启动 -->
+<!-- ═══════════════════════════════════════════ -->
+<h2 id="startup">八、启动与使用</h2>
+
+<h3>8.1 前置条件</h3>
+<div class="reveal reveal-d1">
+<ul>
+  <li>Python 3.10+</li>
+  <li>Node.js 16+</li>
+  <li>Claude Code CLI（<code>npm install -g @anthropic-ai/claude-code</code>）</li>
+  <li>ChromaDB（<code>pip install chromadb</code>）</li>
+</ul>
+</div>
+
+<h3>8.2 安装依赖</h3>
+<div class="reveal reveal-d1">
+<pre class="lang-bash"><code>pip install -r requirements.txt</code></pre>
+</div>
+
+<h3>8.3 启动服务</h3>
+<div class="reveal reveal-d1">
+<pre class="lang-bash"><code>python server.py</code></pre>
+</div>
+
+<div class="reveal reveal-d1">
+<p>服务启动后访问：</p>
+<ul>
+  <li>Web 界面：<a href="http://127.0.0.1:8080">http://127.0.0.1:8080</a></li>
+  <li>WebSocket：<code>ws://127.0.0.1:8080/ws</code></li>
+</ul>
+</div>
+
+<h3>8.4 使用流程</h3>
+<div class="reveal reveal-d1">
+<ol>
+  <li>在输入框中输入项目需求描述</li>
+  <li>选择智能体（或点击「执行全流程」自动执行全部）</li>
+  <li>点击「执行」按钮</li>
+  <li>等待 Claude Code 生成结果（1-5 分钟，视复杂度而定）</li>
+  <li>在「输出结果」Tab 查看结果</li>
+  <li>在「历史记录」Tab 查看所有执行记录</li>
+</ol>
+</div>
+
+<hr>
+
+<!-- ═══════════════════════════════════════════ -->
+<!-- 九、API -->
+<!-- ═══════════════════════════════════════════ -->
+<h2 id="api">九、API 接口</h2>
+
+<h3>REST API</h3>
+
+<div class="reveal reveal-d1">
+<table>
+  <thead><tr><th>方法</th><th>路径</th><th>说明</th></tr></thead>
+  <tbody>
+    <tr><td>WebSocket</td><td><code>/ws</code></td><td>实时双向通信（智能体执行、对话、状态同步）</td></tr>
+    <tr><td>POST</td><td><code>/api/knowledge/upload</code></td><td>上传知识文档</td></tr>
+    <tr><td>GET</td><td><code>/api/knowledge/docs</code></td><td>列出已上传文档</td></tr>
+    <tr><td>DELETE</td><td><code>/api/knowledge/docs/{id}</code></td><td>删除文档</td></tr>
+    <tr><td>GET</td><td><code>/api/knowledge/docs/{id}/content</code></td><td>获取文档内容</td></tr>
+    <tr><td>POST</td><td><code>/api/rag/search</code></td><td>RAG 语义搜索</td></tr>
+    <tr><td>POST</td><td><code>/api/rag/index</code></td><td>索引文本到 RAG</td></tr>
+    <tr><td>GET</td><td><code>/api/rag/stats</code></td><td>RAG 知识库统计</td></tr>
+  </tbody>
+</table>
+</div>
+
+<h3>WebSocket 消息协议</h3>
+
+<div class="reveal reveal-d1">
+<p><strong>客户端 → 服务端：</strong></p>
+<pre class="lang-json"><code>{"command": "run_agent", "agent": "requirements", "input": "需求描述"}
+{"command": "run_pipeline", "project": "项目名", "input": "需求描述"}
+{"command": "chat", "content": "对话内容"}
+{"command": "inject_knowledge", "key": "标识", "content": "内容"}
+{"command": "get_state"}
+{"command": "ping"}</code></pre>
+</div>
+
+<div class="reveal reveal-d2">
+<p><strong>服务端 → 客户端：</strong></p>
+<pre class="lang-json"><code>{"type": "connected", "agents": [...], "knowledge_keys": [...]}
+{"type": "agent_started", "agent": "requirements"}
+{"type": "agent_result", "agent": "...", "status": "done", "output": "..."}
+{"type": "orchestrator_event", "event_type": "stage_start/stage_end", ...}
+{"type": "pipeline_complete", "results": [...]}
+{"type": "chat_reply", "content": "..."}
+{"type": "state", "agents": {...}, "history": [...]}</code></pre>
+</div>
+
+<hr>
+
+<!-- ═══════════════════════════════════════════ -->
+<!-- 十、技术栈 -->
+<!-- ═══════════════════════════════════════════ -->
+<h2 id="tech">十、技术栈</h2>
+
+<div class="reveal reveal-d1">
+<table>
+  <thead><tr><th>层级</th><th>技术</th></tr></thead>
+  <tbody>
+    <tr><td>前端</td><td>原生 HTML/CSS/JS，企业 暗色主题，WebSocket 实时通信</td></tr>
+    <tr><td>后端</td><td>Python FastAPI，异步 WebSocket，asyncio 子进程管理</td></tr>
+    <tr><td>AI 引擎</td><td>Claude Code CLI（<code>--system-prompt</code> + stdin 传递 prompt）</td></tr>
+    <tr><td>向量数据库</td><td>ChromaDB 持久化存储（知识库 + 对话记忆双库）</td></tr>
+    <tr><td>嵌入模型</td><td>自研中文 2-gram TF-IDF（零外部依赖）</td></tr>
+    <tr><td>对话记忆</td><td>ConversationMemory（ChromaDB 向量检索 + JSON 兜底）</td></tr>
+    <tr><td>VS Code 集成</td><td>VS Code Extension API + WebView Panel</td></tr>
+  </tbody>
+</table>
+</div>
+
+<hr>
+
+<!-- ═══════════════════════════════════════════ -->
+<!-- 十一、版本 -->
+<!-- ═══════════════════════════════════════════ -->
+<h2 id="history">十一、版本历史</h2>
+
+<div class="reveal reveal-d1">
+<table>
+  <thead><tr><th>版本</th><th>日期</th><th>变更</th></tr></thead>
+  <tbody>
+    <tr>
+      <td>v2.1</td>
+      <td>2026-06</td>
+      <td>对话记忆升级为 ChromaDB 向量存储；Claude CLI 改用 --system-prompt + stdin；修复 Markdown 表格渲染；VS Code 扩展资源路径修正</td>
+    </tr>
+    <tr>
+      <td>v2.0</td>
+      <td>2026-06</td>
+      <td>完整重构：五大智能体、智能体间通信、RAG 知识库、企业 HUD 前端、WebSocket 实时通信</td>
+    </tr>
+  </tbody>
+</table>
+</div>
+
+</div><!-- /container -->
+
+<footer>
+  ⬡ 企业软件开发 AI 辅助平台 v2.1 &nbsp;·&nbsp; 基于 Claude Code &nbsp;·&nbsp; ISO 29148 / OWASP Top 10
+</footer>
+
+</body>
+</html>

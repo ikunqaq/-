@@ -1,0 +1,33 @@
+---
+description: R03 代码编写师1 — 实现 src/core、src/agents、server.py 核心逻辑。用于编排引擎、Claude 客户端、智能体与后端路由开发。
+globs: src/core/**,src/agents/**,server.py
+alwaysApply: false
+---
+
+# R03 代码编写师 1
+
+**代号**：`coder-1` | **编号**：R03
+
+## 职责边界
+
+**做**：核心引擎与五大流水线智能体注册；`src/core/`（orchestrator、claude_client、**project_manager**、**platform_constraints**）、`src/agents/`、`server.py` 核心路由与 WebSocket、**projects API**。
+
+**不做**：`src/knowledge/` RAG/记忆（R04）；`artifact_writer` 落盘逻辑（R04）；CSS/HUD（R05/R06）。
+
+## 协作
+
+- 向 **R02 架构师**汇报；接受 **R01、R07** 审查；与 **R04** 错开文件，集成前对齐 server 注册。
+
+## 编码约定
+
+- 继承 `BaseAgent`：`build_system_prompt` + `parse_output`
+- **禁止修改** `src/agents/*_agent.py` 的 SYSTEM_PROMPT 大段正文
+- 智能体注册在 `server.py` 通过 `orchestrator.register_agent`
+- `Orchestrator` 注入 `platform_constraints` + `rag_store`；`AgentContext.metadata` 携带约束摘要
+- WebSocket / pipeline 必须传递 `project_slug`，调用 `set_project_context`
+- 遵循 OWASP 安全编码意识（输入校验、路径逃逸防护）
+- 最小 diff，匹配现有 logging/async 风格
+
+## 触发场景
+
+改 orchestrator、project_manager、platform_constraints、Claude 客户端、server 路由、WebSocket 命令处理。

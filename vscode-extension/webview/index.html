@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NexaFlow 企业软件开发 AI 辅助平台</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⬡</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;0,700;1,400&family=JetBrains+Mono:wght@400;500;700&family=Noto+Sans+SC:wght@300;400;500;700&family=Noto+Serif+SC:wght@400;600;700;900&family=Orbitron:wght@500;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="./style.css?v=16">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/codemirror@5.65.16/lib/codemirror.min.css">
+</head>
+<body>
+
+<div class="bg-radial"></div>
+<div class="grid-overlay"></div>
+<div class="scan-overlay"></div>
+<div class="data-stream"></div>
+
+<!-- ═══ APP SHELL ═══ -->
+<div class="app-shell" id="app-shell">
+
+  <!-- 标题栏 -->
+  <header class="title-bar topbar">
+    <div class="topbar-left">
+      <button class="sidebar-toggle" id="sidebar-toggle" type="button" aria-label="折叠侧栏" title="折叠/展开侧栏 (Ctrl+B)">
+        <span class="toggle-icon nz-icon" data-nz-icon="menu" aria-hidden="true"></span>
+      </button>
+      <span class="sys-clock" id="sys-clock">--</span>
+    </div>
+    <div class="topbar-center">
+      <span class="logo nz-icon nz-icon-logo" data-nz-icon="logo" aria-hidden="true"></span>
+      <span class="title">NexaFlow 企业软件开发 AI 辅助平台 <span class="title-ver">v2.2</span></span>
+    </div>
+    <div class="topbar-right">
+      <button class="topbar-btn cmd-trigger" type="button" id="cmd-trigger" title="命令面板 (Ctrl+K)">
+        <span class="nz-icon" data-nz-icon="command" aria-hidden="true"></span><span>命令</span>
+      </button>
+      <nav class="tool-cluster" aria-label="工具入口">
+        <button class="tool-btn" type="button" data-panel="outline" title="输出大纲">
+          <span class="tool-icon nz-icon" data-nz-icon="outline" aria-hidden="true"></span><span class="tool-label">大纲</span>
+        </button>
+        <button class="tool-btn" type="button" data-panel="knowledge" title="领域知识">
+          <span class="tool-icon nz-icon" data-nz-icon="knowledge" aria-hidden="true"></span><span class="tool-label">知识</span>
+        </button>
+        <button class="tool-btn" type="button" data-panel="log" title="执行日志">
+          <span class="tool-icon nz-icon" data-nz-icon="log" aria-hidden="true"></span><span class="tool-label">日志</span>
+        </button>
+      </nav>
+      <button class="topbar-btn" type="button" onclick="connectWS()">
+        <span class="nz-icon" data-nz-icon="reconnect" aria-hidden="true"></span><span>重连</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- 主体 -->
+  <div class="app-body">
+
+    <!-- Activity Bar：工作区 + 工具集 -->
+    <nav class="activity-bar" id="activity-bar" aria-label="主导航">
+      <button class="activity-item active" data-activity="workspace" title="工作区" aria-label="工作区">
+        <span class="activity-icon nz-icon" data-nz-icon="workspace" aria-hidden="true"></span>
+        <span class="activity-label">工作区</span>
+      </button>
+      <button class="activity-item" data-activity="explorer" title="资源管理器" aria-label="资源管理器">
+        <span class="activity-icon nz-icon" data-nz-icon="files" aria-hidden="true"></span>
+        <span class="activity-label">文件</span>
+      </button>
+      <button class="activity-item" data-activity="tools" title="工具集" aria-label="工具集">
+        <span class="activity-icon nz-icon" data-nz-icon="tools" aria-hidden="true"></span>
+        <span class="activity-label">工具</span>
+      </button>
+    </nav>
+
+    <!-- Primary Sidebar -->
+    <aside class="primary-sidebar" id="primary-sidebar">
+      <div class="sidebar-resize-handle" id="sidebar-resize"></div>
+
+      <!-- 工作区导航视图 -->
+      <div class="sidebar-view active" data-sidebar="workspace" id="sidebar-view-workspace">
+        <div class="sidebar-view-header">
+          <div class="sidebar-view-header-title"><span class="hud-tag">WORKSPACE</span><span>任务工作区</span></div>
+          <div class="ws-header-actions">
+            <button type="button" class="ws-header-btn" id="ws-btn-new-project" title="新建项目" aria-label="新建项目">
+              <span class="nz-icon" data-nz-icon="add" aria-hidden="true"></span>
+            </button>
+            <button type="button" class="ws-header-btn" id="ws-btn-open-project" title="打开已有项目" aria-label="打开已有项目">
+              <span class="nz-icon" data-nz-icon="project" aria-hidden="true"></span>
+            </button>
+            <button type="button" class="ws-header-btn ws-header-btn-close" id="ws-btn-close-workspace" title="关闭当前工作区" aria-label="关闭当前工作区" disabled>
+              <span class="nz-icon" data-nz-icon="close" aria-hidden="true"></span>
+            </button>
+          </div>
+        </div>
+        <div class="sidebar-nav-list" id="workspace-nav-list"></div>
+      </div>
+
+      <!-- 资源管理器：项目文件树 -->
+      <div class="sidebar-view" data-sidebar="explorer" id="sidebar-view-explorer">
+        <div class="sidebar-view-header">
+          <div class="sidebar-view-header-title"><span class="hud-tag">EXPLORER</span><span>资源管理器</span></div>
+          <button type="button" class="ws-header-btn" id="explorer-refresh" title="刷新文件树" aria-label="刷新文件树">
+            <span class="nz-icon" data-nz-icon="reconnect" aria-hidden="true"></span>
+          </button>
+        </div>
+        <div class="explorer-path hud-glass" id="explorer-project-path">—</div>
+        <div class="explorer-tree drawer-scroll" id="explorer-tree">
+          <div class="outline-empty">选择工作区后加载文件树</div>
+        </div>
+      </div>
+
+      <!-- 工具集视图（Tool Registry 动态渲染 #tools-list） -->
+      <div class="sidebar-view" data-sidebar="tools" id="sidebar-view-tools">
+        <div class="sidebar-view-header"><span class="hud-tag">TOOLS</span><span>工具集</span></div>
+        <div class="tools-list" id="tools-list"></div>
+      </div>
+    </aside>
+
+    <!-- 中心区域 -->
+    <div class="center-stack" id="center-stack">
+
+      <!-- 工作区 Tab 栏 -->
+      <div class="workspace-tabbar" id="workspace-tabbar">
+        <div class="ws-tabs" id="ws-tabs"></div>
+      </div>
+
+      <!-- 全局进度条 -->
+      <div class="global-progress" id="global-progress" aria-hidden="true">
+        <div class="global-progress-fill" id="global-progress-fill"></div>
+      </div>
+
+      <!-- 主内容行：工作区 + 右侧栏（流水线常驻右侧） -->
+      <div class="main-row has-right-sidebar" id="main-row">
+        <div class="main-column">
+          <!-- 主区：文件编辑器（资源管理器视图） -->
+          <div class="file-editor-panel" id="file-editor-panel" hidden>
+            <div class="file-editor-toolbar hud-panel">
+              <div class="file-editor-tabs" id="file-editor-tabs" role="tablist"></div>
+              <div class="file-editor-actions">
+                <span class="file-editor-path" id="file-editor-path">—</span>
+                <button class="btn primary" type="button" id="file-editor-save" disabled title="保存 (Ctrl+S)">保存</button>
+              </div>
+            </div>
+            <div class="file-editor-body">
+              <div class="file-editor-empty" id="file-editor-empty">
+                <div class="empty-icon nz-icon nz-icon-xl" data-nz-icon="coding" aria-hidden="true"></div>
+                <div class="empty-text">选择文件以编辑</div>
+                <div class="empty-hint">在左侧资源管理器中点击文件，在此打开标签页 · Ctrl+S 保存</div>
+              </div>
+              <div class="file-editor-mount" id="file-editor-mount"></div>
+            </div>
+          </div>
+
+          <!-- 主区：指挥台（工作区视图） -->
+          <div class="command-center-panel" id="command-center-panel">
+          <div class="main workspace-area" id="main-layout">
+        <main class="workspace">
+          <div class="input-area hud-panel">
+            <div class="input-header">
+              <div class="input-label hud-label"><span class="hud-tag">INPUT</span>任务输入</div>
+            </div>
+            <textarea id="main-input" rows="5" placeholder="输入项目需求或任务描述...&#10;Enter 执行 · Ctrl+Enter 换行&#10;&#10;示例：设计一个企业管理系统，支持用户权限管理、工作流审批和数据分析"></textarea>
+            <div class="input-toolbar">
+              <div class="agent-display hud-glass" id="agent-display" title="由流水线阶段自动匹配">
+                <span class="agent-display-label">智能体</span>
+                <span class="agent-display-value" id="agent-display-value">需求分析</span>
+              </div>
+              <input type="hidden" id="agent-select" value="requirements">
+              <select id="detail-select" title="输出详细度（需求分析/系统设计生效）">
+                <option value="concise">简洁</option>
+                <option value="detailed" selected>详细</option>
+              </select>
+              <div class="input-toolbar-actions">
+                <button class="btn primary btn-run-agent" type="button" id="btn-run-agent" title="执行当前阶段 (Enter)">执行</button>
+                <button class="btn btn-stop btn-stop-agent" type="button" id="btn-stop-agent" title="停止执行" hidden>停止</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="output-area">
+            <div class="tabs main-tabs">
+              <div class="tab active" data-tab="output">输出结果</div>
+              <div class="tab" data-tab="chat">自由对话</div>
+            </div>
+            <div class="tab-content active" id="tab-output">
+              <div id="output-container" class="output-container">
+                <div class="empty-state welcome-workspace" id="welcome-workspace">
+                  <div class="empty-icon nz-icon nz-icon-xl" data-nz-icon="logo" aria-hidden="true"></div>
+                  <div class="empty-text">指挥台就绪</div>
+                  <div class="empty-hint">输入任务后 Enter 执行当前阶段，或点击右侧流水线切换阶段</div>
+                  <div class="welcome-actions">
+                    <button class="btn" type="button" onclick="openPanel('knowledge')"><span class="btn-icon-inline nz-icon" data-nz-icon="knowledge" aria-hidden="true"></span><span>知识库</span></button>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="tab-content" id="tab-chat">
+              <div id="chat-messages" class="chat-messages">
+                <div class="chat-msg system">自由对话 — 与指挥台助手对话</div>
+              </div>
+              <div class="chat-input-row">
+                <textarea id="chat-input" placeholder="Enter 发送 · Ctrl+Enter 换行" rows="2"></textarea>
+                <button class="btn primary" type="button" onclick="sendChat()">发送</button>
+              </div>
+            </div>
+          </div>
+        </main>
+          </div>
+          </div><!-- /command-center-panel -->
+        </div>
+
+        <!-- 右侧栏：流水线常驻全高 -->
+        <aside class="right-sidebar open" id="right-sidebar" aria-label="开发流水线">
+          <div class="right-sidebar-resize" id="right-sidebar-resize"></div>
+
+          <div class="right-pipeline-section pipeline-bar hud-panel" id="pipeline-bar">
+            <div class="pipeline-bar-header">
+              <div class="pipeline-bar-brand">
+                <span class="hud-tag">PIPELINE</span>
+                <span class="pipeline-bar-title">开发流水线</span>
+              </div>
+              <div class="pipeline-header-progress pipeline-progress hud-glass" aria-live="polite">
+                <div class="progress-radar">
+                  <div class="progress-bar"><div class="progress-fill" id="progress-fill" style="width:0%"></div></div>
+                  <div class="progress-shimmer"></div>
+                </div>
+                <span class="pipeline-summary-count" id="pipeline-summary-count">0/5</span>
+              </div>
+            </div>
+            <div class="pipeline-launch-strip" id="pipeline-launch-strip">
+              <button class="btn primary btn-launch-system" type="button" id="btn-launch-system" title="启动流水线生成的可运行系统" hidden>启动系统</button>
+              <button class="btn btn-stop-system" type="button" id="btn-stop-system" title="停止生成系统" hidden>停止系统</button>
+              <a class="btn btn-open-system" id="btn-open-system" href="#" target="_blank" rel="noopener noreferrer" hidden>打开界面</a>
+              <span class="launch-status" id="launch-status" aria-live="polite"></span>
+            </div>
+            <div class="pipeline-rail" id="pipeline-rail">
+            <div class="pipeline pipeline-stages" id="pipeline-stages" role="list">
+              <button class="stage-item state-idle" type="button" data-stage="requirements" data-state="idle" role="listitem" title="需求分析">
+                <span class="stage-signal" aria-hidden="true"><span class="status-dot"></span></span>
+                <span class="stage-text">
+                  <span class="stage-name">需求分析</span>
+                  <span class="stage-status" id="status-requirements">待命</span>
+                </span>
+              </button>
+              <button class="stage-item state-idle" type="button" data-stage="design" data-state="idle" role="listitem" title="系统设计">
+                <span class="stage-signal" aria-hidden="true"><span class="status-dot"></span></span>
+                <span class="stage-text">
+                  <span class="stage-name">系统设计</span>
+                  <span class="stage-status" id="status-design">待命</span>
+                </span>
+              </button>
+              <button class="stage-item state-idle" type="button" data-stage="coding" data-state="idle" role="listitem" title="代码开发">
+                <span class="stage-signal" aria-hidden="true"><span class="status-dot"></span></span>
+                <span class="stage-text">
+                  <span class="stage-name">代码开发</span>
+                  <span class="stage-status" id="status-coding">待命</span>
+                </span>
+              </button>
+              <button class="stage-item state-idle" type="button" data-stage="testing" data-state="idle" role="listitem" title="系统测试">
+                <span class="stage-signal" aria-hidden="true"><span class="status-dot"></span></span>
+                <span class="stage-text">
+                  <span class="stage-name">系统测试</span>
+                  <span class="stage-status" id="status-testing">待命</span>
+                </span>
+              </button>
+              <button class="stage-item state-idle" type="button" data-stage="deploy" data-state="idle" role="listitem" title="部署交付">
+                <span class="stage-signal" aria-hidden="true"><span class="status-dot"></span></span>
+                <span class="stage-text">
+                  <span class="stage-name">部署交付</span>
+                  <span class="stage-status" id="status-deploy">待命</span>
+                </span>
+              </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="stage-history-panel hud-panel" id="stage-history-panel" aria-label="阶段历史">
+            <div class="stage-history-header">
+              <div class="stage-history-brand">
+                <span class="hud-tag">HISTORY</span>
+                <span class="stage-history-title" id="stage-history-title">阶段历史</span>
+              </div>
+            </div>
+            <div class="stage-history-body" id="stage-history-container">
+              <div class="empty-state stage-history-empty">
+                <div class="empty-icon nz-icon" data-nz-icon="history" aria-hidden="true"></div>
+                <div class="empty-text">选择阶段查看历史产出</div>
+                <div class="empty-hint">按项目与阶段分组展示执行记录</div>
+              </div>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </div>
+
+  <!-- 状态栏 -->
+  <footer class="status-bar" id="status-bar">
+    <div class="status-left">
+      <span class="status-item status-ws" id="status-ws">
+        <span class="sys-dot offline" id="status-ws-dot"></span>
+        <span id="status-ws-label">未连接</span>
+      </span>
+      <span class="status-sep">│</span>
+      <span class="status-item status-agent" id="status-agent">
+        <span class="status-agent-label">智能体</span>
+        <span id="status-agent-name">需求分析</span>
+      </span>
+      <span class="status-sep">│</span>
+      <span class="status-item status-project" id="status-project">
+        <span class="status-project-label">项目</span>
+        <span id="status-project-name" class="status-project-name" title="">—</span>
+      </span>
+    </div>
+    <div class="status-right">
+      <span class="status-version" id="status-version">v2.2</span>
+    </div>
+  </footer>
+</div>
+
+<!-- 工具抽屉：默认隐藏，从屏幕右边缘滑入 overlay -->
+<div class="drawer-backdrop" id="drawer-backdrop" aria-hidden="true"></div>
+<aside class="slide-drawer tool-drawer drawer-right" id="tool-drawer" aria-hidden="true" aria-label="工具面板">
+  <div class="drawer-header">
+    <div class="drawer-title"><span class="hud-tag">PANEL</span><span id="drawer-title">—</span></div>
+    <button class="drawer-close" id="drawer-close" type="button" aria-label="关闭抽屉"><span class="nz-icon" data-nz-icon="close" aria-hidden="true"></span></button>
+  </div>
+  <div class="drawer-body">
+    <div class="drawer-view" data-drawer="outline" id="drawer-view-outline">
+      <div class="outline-panel hud-panel" id="outline-panel">
+        <div class="outline-list drawer-scroll" id="outline-list"><div class="outline-empty">执行智能体后自动生成章节大纲</div></div>
+        <div class="outline-actions" id="outline-actions" style="display:none">
+          <button class="oa-btn" type="button" onclick="refineLastResult()" title="微调当前输出">✎ 微调</button>
+          <button class="oa-btn" type="button" onclick="copyOutput()" title="复制全部输出">📋 复制</button>
+          <button class="oa-btn" type="button" onclick="exportOutput()" title="导出为 Markdown 文件">⬇ 导出</button>
+          <button class="oa-btn" type="button" onclick="saveToHistory()" title="保存当前输出到历史记录">💾 保存</button>
+        </div>
+      </div>
+    </div>
+    <div class="drawer-view" data-drawer="knowledge" id="drawer-view-knowledge">
+      <div class="knowledge-panel drawer-scroll">
+        <div class="knowledge-header"><div class="knowledge-actions">
+          <button class="btn" type="button" onclick="addKnowledge()">+ 注入知识</button>
+          <button class="btn primary" type="button" onclick="document.getElementById('file-upload-input').click()">📎 上传文档</button>
+          <input type="file" id="file-upload-input" style="display:none" onchange="uploadKnowledgeDoc(event)" accept=".txt,.md,.json,.pdf,.docx,.doc,.xlsx,.csv,.py,.js,.html,.css" multiple>
+        </div></div>
+        <div class="rag-search-row"><input type="text" id="rag-search-input" placeholder="语义搜索知识库..." class="rag-input"><button class="btn" type="button" onclick="ragSearch()">搜索</button></div>
+        <div id="rag-results" class="rag-results" style="display:none"></div>
+        <div id="knowledge-list" class="knowledge-list"></div>
+        <div id="knowledge-form" class="knowledge-form" style="display:none">
+          <input type="text" id="knowledge-key" placeholder="知识标识（如 GJB_438B）">
+          <textarea id="knowledge-content" placeholder="知识内容..." rows="6"></textarea>
+          <div class="form-actions"><button class="btn primary" type="button" onclick="saveKnowledge()">保存</button><button class="btn" type="button" onclick="cancelKnowledge()">取消</button></div>
+        </div>
+        <div id="docs-list"></div>
+      </div>
+    </div>
+    <div class="drawer-view" data-drawer="log" id="drawer-view-log">
+      <div id="log-container" class="log-container drawer-scroll"><div class="log-entry system">系统就绪，等待指令...</div></div>
+    </div>
+  </div>
+</aside>
+
+<!-- 命令面板 -->
+<div class="command-palette-overlay" id="command-palette" aria-hidden="true">
+  <div class="command-palette">
+    <input type="text" class="command-input" id="command-input" placeholder="输入命令或搜索... (Esc 关闭)" autocomplete="off">
+    <div class="command-list" id="command-list"></div>
+  </div>
+</div>
+
+<!-- 启动蒙层 -->
+<div class="splash-screen active" id="splash-screen" aria-hidden="false" aria-label="正在加载">
+  <div class="splash-bg" aria-hidden="true"></div>
+  <div class="splash-content">
+    <div class="splash-logo nz-icon nz-icon-splash" data-nz-icon="logo" aria-hidden="true"></div>
+    <h1 class="splash-title">NexaFlow AI 开发指挥台</h1>
+    <p class="splash-subtitle">专业级软件开发 AI 辅助平台</p>
+  </div>
+</div>
+
+<!-- 新建工作区命名 -->
+<div class="ws-name-overlay" id="ws-name-overlay" aria-hidden="true">
+  <div class="ws-name-dialog hud-panel" role="dialog" aria-labelledby="ws-name-title">
+    <div class="ws-name-title" id="ws-name-title">工作区</div>
+    <p class="ws-name-hint" id="ws-name-hint">在 projects/ 下创建新项目，或绑定本地目录</p>
+    <input type="text" class="ws-name-input" id="ws-name-input" placeholder="未命名项目" maxlength="64" autocomplete="off">
+    <div class="ws-name-location">
+      <label class="ws-name-radio"><input type="radio" name="ws-location" id="ws-loc-platform" value="platform" checked> 新建项目 <span class="ws-name-loc-hint">(projects/项目名)</span></label>
+      <label class="ws-name-radio"><input type="radio" name="ws-location" id="ws-loc-custom" value="custom"> 指定本地路径</label>
+      <input type="text" class="ws-name-input ws-path-input" id="ws-path-input" placeholder="如 D:\work\my-app" disabled autocomplete="off">
+    </div>
+    <div class="ws-name-actions">
+      <button class="btn" type="button" id="ws-name-cancel">取消</button>
+      <button class="btn primary" type="button" id="ws-name-confirm">确定</button>
+    </div>
+  </div>
+</div>
+
+<!-- 打开已有项目 -->
+<div class="ws-open-overlay" id="ws-open-overlay" aria-hidden="true">
+  <div class="ws-name-dialog hud-panel" role="dialog" aria-labelledby="ws-open-title">
+    <div class="ws-name-title" id="ws-open-title">打开已有项目</div>
+    <p class="ws-name-hint" id="ws-open-hint">从项目列表选择，或指定本地目录路径</p>
+    <div class="ws-name-location">
+      <label class="ws-name-radio"><input type="radio" name="ws-open-location" id="ws-open-loc-list" value="list" checked> 项目列表 <span class="ws-name-loc-hint">(projects/ 与已绑定目录)</span></label>
+      <label class="ws-name-radio"><input type="radio" name="ws-open-location" id="ws-open-loc-path" value="path"> 指定本地路径</label>
+      <select class="ws-name-input ws-existing-select" id="ws-open-select" title="选择已注册项目">
+        <option value="">— 选择项目 —</option>
+      </select>
+      <input type="text" class="ws-name-input ws-path-input" id="ws-open-path-input" placeholder="如 D:\work\my-app" disabled autocomplete="off">
+    </div>
+    <div class="ws-name-actions">
+      <button class="btn" type="button" id="ws-open-cancel">取消</button>
+      <button class="btn primary" type="button" id="ws-open-confirm">打开</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast-stack" id="toast-stack" aria-live="polite"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/codemirror@5.65.16/lib/codemirror.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/codemirror@5.65.16/mode/meta.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/codemirror@5.65.16/mode/python/python.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/codemirror@5.65.16/mode/javascript/javascript.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/codemirror@5.65.16/mode/markdown/markdown.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/codemirror@5.65.16/mode/css/css.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/codemirror@5.65.16/mode/xml/xml.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/codemirror@5.65.16/mode/htmlmixed/htmlmixed.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/codemirror@5.65.16/mode/yaml/yaml.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/codemirror@5.65.16/mode/shell/shell.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/codemirror@5.65.16/mode/sql/sql.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/codemirror@5.65.16/mode/go/go.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/codemirror@5.65.16/mode/rust/rust.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/codemirror@5.65.16/mode/properties/properties.min.js"></script>
+<script src="./js/tools/tool-base.js?v=2"></script>
+<script src="./js/tools/tool-registry.js?v=2"></script>
+<script src="./js/tools/tools/system-monitor.js?v=2"></script>
+<script src="./js/tools/tools/storage-manager.js?v=1"></script>
+<script src="./js/file-workspace.js?v=1"></script>
+<script src="./app.js?v=44"></script>
+</body>
+</html>

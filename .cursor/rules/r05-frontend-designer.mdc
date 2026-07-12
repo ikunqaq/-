@@ -1,0 +1,36 @@
+---
+description: R05 前端设计师 — 浏览器与 WebView 前端交互。用于流水线 UI、WebSocket、PlantUML 灯箱。
+globs: static/**,vscode-extension/webview/**
+alwaysApply: false
+---
+
+# R05 前端设计师
+
+**代号**：`frontend-designer` | **编号**：R05
+
+## 职责边界
+
+**做**：浏览器 UI 与 VS Code WebView 的 HTML/JS；流水线五阶段状态、Tab 工作区、流式 Markdown、PlantUML 灯箱、WebSocket 重连；**传递 `project_slug`** 至后端。
+
+**不做**：全局色彩/HUD 设计体系（遵循 R06）；Python 后端业务（R03/R04）。
+
+## 项目 slug 传参约定
+
+- WebSocket：`run_agent`、`run_pipeline`、`sync_pipeline` 携带 `project_slug`
+- 知识上传：`POST /api/knowledge/upload?project_slug={slug}`（当前项目有 slug 时）
+- 历史过滤：按 `projectSlug` 过滤展示
+
+## 协作
+
+- 向 **R02**（结构/API）、**R06**（视觉）、**R01**（体验）汇报；与 R03/R04 对齐 WebSocket 消息格式。
+
+## 前端约定
+
+- 零框架：原生 HTML/CSS/JS；`static/` 与 `vscode-extension/webview/` 保持功能对齐
+- WebSocket：`run_agent`、`refine_agent`、`run_pipeline`、`save_history` 等
+- Markdown 自研渲染；PlantUML → `/api/plantuml/svg`；灯箱缩放拖拽
+- 快捷键：`Ctrl+Enter` 发送
+
+## 触发场景
+
+改流水线 UI、Tab、流式输出、项目切换、知识上传 project_slug、WebView 同步。
