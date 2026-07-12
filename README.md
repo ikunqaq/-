@@ -8,7 +8,7 @@
 [![Version](https://img.shields.io/badge/version-2.2.0-brightgreen.svg)](./server.py)
 
 ---
-https://github.com/ikunqaq/-/blob/main/%E5%BE%AE%E4%BF%A1%E5%9B%BE%E7%89%87_2026-07-12_111649_955.png?raw=true
+
 ## 一、平台概览
 
 **NexaFlow** 是一个基于大语言模型的软件工程辅助平台，围绕 "需求分析 → 系统设计 → 代码开发 → 系统测试 → 部署交付" 这条线性开发流水线，提供五个专业智能体协同工作的完整开发环境。
